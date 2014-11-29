@@ -11,4 +11,4 @@ There are a few rules that need to be followed to avoid issues like the diamond 
 * Class and trait names should be the same as their source and header file names
 * Functions must have their first argument be a pointer to their class or trait
 
-These rules are probably confusing right now, but they will be cleared up in the different tutorial pages.
+If these rules are confusing, don't worry, they will be cleared up in the tutorial pages.
