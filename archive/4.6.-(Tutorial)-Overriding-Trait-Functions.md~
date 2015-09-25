@@ -1,0 +1,138 @@
+#Overriding Trait Functions
+
+![](https://raw.githubusercontent.com/Brendan-Bruner/OOAnimal/Traits/WikiSrc/Tutorials/4.6.%20%28Tutorial%29%20Overriding%20Trait%20Functions/Tutorial-4-6.jpg)
+
+The DampedSinusoid class inherits from Sinusoid, but provides its own implementation of the signal method. The trait method has to be overrode.
+
+###Header
+
+DampedSinusoid.h
+```
+#ifndef DAMPED_SINUSOID_H_
+#define DAMPED_SINUSOID_H_
+
+#include "Class.h"
+#include "Sinusoid.h"
+
+/*
+ * Even though this class has its own implementation of the
+ * signal method - it does not use the Signal trait again. Its
+ * super class uses the Signal trait. This class will override
+ * that implementation.
+ */
+Class(DampedSinusoid) Extends(Sinusoid)
+    double _decay;
+    void (*setDecay)( self(DampedSinusoid), double );
+EndClass;
+
+void newDampedSinusoid( self(DampedSinusoid) );
+
+#endif /* DAMPED_SINUSOID_H_ */
+```
+###Source
+
+DampedSinusoid.c
+```
+#include <math.h>
+#include "DampedSinusoid.h"
+
+/******************************************************************************/
+/* Methods                                                                    */
+/******************************************************************************/
+static double signal( trait(Signal), double time )
+{
+  /* Note, we are registering the function as a trait of this class, not the super */
+  /* class where the trait is used. */
+  TraitOf( DampedSinusoid );
+
+  double amp = ((Sinusoid *) self)->_amplitude;
+  double freq = ((Sinusoid *) self)->_freqHz;
+  double dcBias = ((Sinusoid *) self)->_dcBias;
+  double phase = ((Sinusoid *) self)->_phase;
+  double decay = self->_decay;
+
+  return amp * exp(-decay * time) * sin((2 * M_PI * freq * time) + phase) + dcBias;
+}
+
+static void setDecay( self(DampedSinusoid), double decay )
+{
+  self->_decay = decay;
+}
+
+/******************************************************************************/
+/* Constructor                                                                */
+/******************************************************************************/
+void newDampedSinusoid( self(DampedSinusoid) )
+{
+  newSinusoid( (Sinusoid *) self );
+
+  LinkMethod(setDecay);
+
+  /*
+   * Below, to override a traits method, the OverrideTraitMethod macro is used.
+   * Its first argument is the super class where the trait is being used. The
+   * second argument is the name of the trait. The last argument is the name
+   * of the method being overrode
+   */
+  OverrideTraitMethod(Sinusoid, Signal, signal);
+}
+```
+
+###Main
+
+```
+#include <stdio.h>
+#include "DampedSinusoid.h"
+
+int main(int argc, char **argv)
+{
+  DampedSinusoid mySig;
+  newDampedSinusoid(&mySig);
+
+  ((Sinusoid *) &mySig)->setAmplitude(((Sinusoid *) &mySig), 10.0);
+  ((Sinusoid *) &mySig)->setFreqHz(((Sinusoid *) &mySig), 1.0);
+  ((Sinusoid *) &mySig)->setDCBias(((Sinusoid *) &mySig), 0.0);
+  ((Sinusoid *) &mySig)->setPhase(((Sinusoid *) &mySig), 0.0);
+  mySig.setDecay(&mySig, 5.0);
+
+  double time;
+  for( time = 0.0; time <= 1.0; time += 0.05 )
+    {
+      /*
+       * Below, there is one thing to note about calling the
+       * traits method.
+       * The trait is still in the Sinusoid class, thereore, the
+       * object has to be cast up to a Sinusoid to get its trait.
+       */
+      double fx = ((Sinusoid *) &mySig)->traitSignal->signal( ((Sinusoid *) &mySig)->traitSignal, time );
+      printf("f(%f) = %f\n", time, fx);
+    }
+
+  return 0;
+}
+```
+
+Output
+
+```
+f(0.000000) = 0.000000
+f(0.050000) = 2.406627
+f(0.100000) = 3.565098
+f(0.150000) = 3.821526
+f(0.200000) = 3.498741
+f(0.250000) = 2.865048
+f(0.300000) = 2.122094
+f(0.350000) = 1.405861
+f(0.400000) = 0.795481
+f(0.450000) = 0.325702
+f(0.500000) = 0.000000
+f(0.550000) = -0.197548
+f(0.600000) = -0.292641
+f(0.650000) = -0.313690
+f(0.700000) = -0.287194
+f(0.750000) = -0.235177
+f(0.800000) = -0.174192
+f(0.850000) = -0.115400
+f(0.900000) = -0.065297
+f(0.950000) = -0.026735
+```
